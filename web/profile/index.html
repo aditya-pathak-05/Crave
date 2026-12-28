@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRAVE | My Profile</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header class="navbar">
+    <div class="logo">CRAVE<span>.</span></div>
+    <nav>
+        <a href="#">Home</a>
+        <a href="#">Explore</a>
+        <a href="#">Orders</a>
+        <a href="#" class="active">Profile</a>
+    </nav>
+    <div class="nav-user">JD</div>
+</header>
+
+<main class="container">
+
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">YOUR PERSONAL SPACE</p>
+            <h1>Hey, John! <span>👋</span></h1>
+            <p class="subtitle">Good food, good mood. Manage your CRAVE account here.</p>
+        </div>
+        <div class="member-tag">✦ CRAVE MEMBER</div>
+    </div>
+
+    <section class="profile-card">
+        <div class="avatar">JD</div>
+        <div class="profile-info">
+            <h2 id="userName">John Doe</h2>
+            <p id="userEmail">john.doe@email.com</p>
+            <span class="verified">✓ Verified account</span>
+        </div>
+        <button class="outline-btn" onclick="editProfile()">Edit Profile ↗</button>
+    </section>
+
+    <div class="dashboard">
+
+        <div class="main-column">
+
+            <!-- Meal history -->
+            <section class="section-card">
+                <div class="section-header">
+                    <div>
+                        <p class="eyebrow">YOUR FOOD DIARY</p>
+                        <h2>Recent cravings 🍔</h2>
+                    </div>
+                    <a href="#" class="view-link">View all →</a>
+                </div>
+
+                <div class="order">
+                    <div class="food-icon">🍕</div>
+                    <div class="order-info">
+                        <h3>Margherita Pizza</h3>
+                        <p>Pizza Hut · 24 Dec 2026</p>
+                        <span class="delivered">● Delivered</span>
+                    </div>
+                    <div class="order-price">
+                        <strong>₹299</strong>
+                        <button onclick="reorder('Margherita Pizza')">Reorder</button>
+                    </div>
+                </div>
+
+                <div class="order">
+                    <div class="food-icon">🍔</div>
+                    <div class="order-info">
+                        <h3>Classic Veg Burger</h3>
+                        <p>Burger King · 21 Dec 2026</p>
+                        <span class="delivered">● Delivered</span>
+                    </div>
+                    <div class="order-price">
+                        <strong>₹189</strong>
+                        <button onclick="reorder('Classic Veg Burger')">Reorder</button>
+                    </div>
+                </div>
+
+                <div class="order">
+                    <div class="food-icon">🍜</div>
+                    <div class="order-info">
+                        <h3>Hakka Noodles</h3>
+                        <p>Chinese Wok · 18 Dec 2026</p>
+                        <span class="delivered">● Delivered</span>
+                    </div>
+                    <div class="order-price">
+                        <strong>₹220</strong>
+                        <button onclick="reorder('Hakka Noodles')">Reorder</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Addresses -->
+            <section class="section-card">
+                <div class="section-header">
+                    <div>
+                        <p class="eyebrow">DELIVERY DETAILS</p>
+                        <h2>Saved addresses 📍</h2>
+                    </div>
+                    <button class="view-link" onclick="addAddress()">+ Add new</button>
+                </div>
+
+                <div class="address">
+                    <div class="address-icon">🏠</div>
+                    <div>
+                        <h3>Home <span class="default">DEFAULT</span></h3>
+                        <p>Dwarka, New Delhi, India</p>
+                    </div>
+                    <button class="dots" onclick="editAddress()">•••</button>
+                </div>
+
+                <div class="address">
+                    <div class="address-icon">💼</div>
+                    <div>
+                        <h3>College</h3>
+                        <p>NSUT, Dwarka, New Delhi</p>
+                    </div>
+                    <button class="dots" onclick="editAddress()">•••</button>
+                </div>
+            </section>
+
+        </div>
+
+        <aside class="side-column">
+
+            <!-- Premium -->
+            <section class="premium-card">
+                <div class="premium-top">
+                    <span>✦ CRAVE PLUS</span>
+                    <span class="crown">👑</span>
+                </div>
+                <h2>Good food.<br>Better benefits.</h2>
+                <p>Enjoy exclusive deals, free delivery and special member rewards.</p>
+                <ul>
+                    <li>✓ Free delivery on eligible orders</li>
+                    <li>✓ Exclusive member discounts</li>
+                    <li>✓ Priority customer support</li>
+                </ul>
+                <button onclick="showPremium()">Explore Membership →</button>
+            </section>
+
+            <!-- Account settings -->
+            <section class="section-card settings-card">
+                <p class="eyebrow">PREFERENCES</p>
+                <h2>Account settings ⚙️</h2>
+
+                <div class="setting-row">
+                    <span>🔔 Notifications</span>
+                    <label class="switch">
+                        <input type="checkbox" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="setting-row">
+                    <span>📩 Email updates</span>
+                    <label class="switch">
+                        <input type="checkbox">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="setting-row">
+                    <span>🌙 Dark mode</span>
+                    <label class="switch">
+                        <input type="checkbox" id="darkMode">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="setting-link" onclick="showMessage('Payment settings opened!')">
+                    💳 Payment methods <span>→</span>
+                </div>
+                <div class="setting-link" onclick="showMessage('Privacy settings opened!')">
+                    🔒 Privacy & Security <span>→</span>
+                </div>
+                <div class="setting-link" onclick="showMessage('Help & Support opened!')">
+                    💬 Help & Support <span>→</span>
+                </div>
+            </section>
+
+        </aside>
+    </div>
+
+    <footer>
+        <p>Made with ❤️ for food lovers.</p>
+        <strong>CRAVE<span>.</span></strong>
+        <p>© 2026 CRAVE. All rights reserved.</p>
+    </footer>
+
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
