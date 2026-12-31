@@ -1,322 +1,171 @@
-import 'package:campus_safal/main.dart';
-import 'package:campus_safal/widgets/active_order_banner.dart';
-import 'package:campus_safal/widgets/delivery_partner_card.dart';
-import 'package:campus_safal/widgets/how_it_works_section.dart';
-import 'package:campus_safal/widgets/landing_hero_banner.dart';
-import 'package:campus_safal/widgets/playful_mascot_eyes.dart';
+import 'package:crave_app/app.dart';
+import 'package:crave_app/screens/cart/cart_screen.dart';
+import 'package:crave_app/screens/landing/landing_screen.dart';
+import 'package:crave_app/screens/shell_screen.dart';
+import 'package:crave_app/widgets/outlet_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> startApp(
+  WidgetTester tester, {
+  Size size = const Size(390, 844),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(const CraveApp());
+  await settle(tester);
+}
+
+Future<void> tapOn(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await settle(tester);
+  await tester.tap(finder);
+  await settle(tester);
+}
+
+Future<void> openShop(WidgetTester tester) =>
+    tapOn(tester, find.text('Order Now'));
 
 void main() {
-  setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
-  });
-
-  setUp(() {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-  });
-
-  testWidgets(
-      'Mobile (360x812): Landing sections, 3-offer carousel, 0-min prep, Delivery Bhaiya & Profile page render without overflow',
-      (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(360, 812);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(const CampusSafalApp());
-    await tester.pump();
-
-    expect(find.text('Amul'), findsAtLeastNWidgets(1));
+  testWidgets('shop keeps the cart when switching outlets', (tester) async {
+    await startApp(tester);
+    await openShop(tester);
     expect(find.text('Drop at APJ'), findsOneWidget);
-    expect(find.byType(LandingHeroBanner), findsOneWidget);
-    expect(find.text('Order Now'), findsOneWidget);
-    expect(find.text('FREE CAMPUS DROP'), findsOneWidget);
-    expect(find.text('GRAB & GO SNACKS'), findsNothing);
-    expect(find.text('Popular Items'), findsOneWidget);
 
-    // Scroll down to verify How It Works + Footer on 360px mobile
-    final mainScrollable = find.byWidgetPredicate(
-      (widget) =>
-          widget is Scrollable && widget.axisDirection == AxisDirection.down,
-    ).first;
-    await tester.scrollUntilVisible(
-      find.byType(HowItWorksSection),
-      220,
-      scrollable: mainScrollable,
+    await tapOn(tester, find.text('+ ADD').first);
+    expect(find.text('1 item  ·  ₹55'), findsOneWidget);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
+    await settle(tester);
+    await tester.dragUntilVisible(
+      find.text('Main Canteen'),
+      find.byType(OutletSelector),
+      const Offset(-80, 0),
     );
-    expect(find.text('How Campus Delivery Works'), findsOneWidget);
+    await tapOn(tester, find.text('Main Canteen'));
+    expect(find.text('Maggi Noodles'), findsOneWidget);
+    expect(find.text('1 item  ·  ₹55'), findsOneWidget);
+  });
 
-    await tester.scrollUntilVisible(
-      find.byType(LandingFooter),
-      220,
-      scrollable: mainScrollable,
-    );
-    expect(find.text('Outlet Hours'), findsOneWidget);
+  testWidgets('search covers every outlet', (tester) async {
+    await startApp(tester);
+    await openShop(tester);
+    await tester.enterText(find.byType(TextField), 'paneer');
+    await settle(tester);
+    expect(find.text('Paneer Roll'), findsOneWidget);
+    expect(find.text('Showing 1 result across all 3 outlets'), findsOneWidget);
+  });
 
-    // Scroll back up to the top of Popular Items so Amul Kool Kesar is first
-    await tester.scrollUntilVisible(
-      find.text('Popular Items'),
-      -260,
-      scrollable: mainScrollable,
-    );
-    await tester.ensureVisible(find.text('Amul Kool Kesar'));
-    await tester.pump();
+  testWidgets('drop spot is shared between shop, cart and account', (
+    tester,
+  ) async {
+    await startApp(tester);
+    await openShop(tester);
+    await tapOn(tester, find.text('Drop at APJ'));
+    await tester.enterText(find.byType(TextField).last, 'Kaveri');
+    await settle(tester);
+    await tapOn(tester, find.text('Kaveri Hostel'));
+    expect(find.text('Drop at Kaveri'), findsOneWidget);
 
-    // Add packaged item (Amul Kool Kesar, ₹25)
-    await tester.tap(find.text('+ ADD').first);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 250));
+    await tapOn(tester, find.text('+ ADD').first);
+    await tapOn(tester, find.text('View Cart'));
+    expect(find.text('Kaveri Hostel'), findsOneWidget);
 
-    expect(find.text('1 item • ₹40'), findsOneWidget);
-    expect(find.text('Add ₹125 more for FREE drop'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    await tapOn(tester, find.text('Account'));
+    expect(find.text('Kaveri Hostel'), findsOneWidget);
+  });
 
-    // Pick SAC from 13 Drop Points
-    await tester.tap(find.text('Drop at APJ'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('SAC'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Drop at SAC'), findsOneWidget);
+  testWidgets('sign up, order and reorder', (tester) async {
+    await startApp(tester);
+    await openShop(tester);
+    await tapOn(tester, find.text('+ ADD').first);
+    await tapOn(tester, find.text('View Cart'));
+    expect(find.text('₹20'), findsOneWidget);
+    expect(find.text('₹75'), findsOneWidget);
 
-    // Open Cart and place packaged-only order
-    await tester.tap(find.text('View Cart →'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tapOn(tester, find.textContaining('Place Order'));
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Asha Rao');
+    await tester.enterText(fields.at(1), 'asha.rao.ug25@nsut.ac.in');
+    await tester.enterText(fields.at(2), '9876543210');
+    await tester.enterText(fields.at(3), 'secret1');
+    await tester.enterText(fields.at(4), 'secret1');
+    await tapOn(tester, find.text('Create Account'));
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
 
-    final sheetScrollable = find
-        .descendant(
-          of: find.byType(BottomSheet),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    await tester.scrollUntilVisible(
-      find.text('0 min (Instant)'),
-      160,
-      scrollable: sheetScrollable,
-    );
-    expect(find.text('0 min (Instant)'), findsOneWidget);
-    expect(find.text('On the way to SAC • ~8 min'), findsAtLeastNWidgets(1));
-
-    await tester.tap(find.text('Place Order • ₹40'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 250));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
-
-    expect(find.text('#SF-42'), findsOneWidget);
-
-    // Navigate to Orders tab and check Delivery Bhaiya card
-    await tester.tap(find.text('Track Order'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-
+    expect(find.byType(CartScreen), findsNothing);
     expect(find.text('Your Orders'), findsOneWidget);
-    expect(find.byType(DeliveryPartnerCard), findsOneWidget);
-    expect(find.text('Ramesh Bhaiya'), findsOneWidget);
+    expect(find.text('Order confirmed'), findsWidgets);
 
-    // Test Quick-Chat auto-reply
-    await tester.tap(find.byIcon(Icons.chat_bubble_outline_rounded));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(seconds: 17));
+    await settle(tester);
+    expect(find.text('Past Orders'), findsOneWidget);
 
-    expect(find.text('Message Ramesh Bhaiya • #SF-42'), findsOneWidget);
-    await tester.tap(find.text('Standing at the Drop Point'));
-    await tester.pump();
-    expect(find.text('Ramesh Bhaiya is typing...'), findsOneWidget);
+    await tapOn(tester, find.text('Account'));
+    expect(find.text('Asha Rao'), findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 1300));
-    expect(
-      find.text('Ji, bas 2 min mein pahunch raha hoon 👍'),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.byIcon(Icons.close_rounded));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-
-    // Test Interactive Call sheet & simulated live call timer
-    await tester.tap(find.byIcon(Icons.call_rounded));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-
-    expect(find.text('Copy Number'), findsOneWidget);
-    await tester.tap(find.text('Call Now'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 250));
-
-    expect(find.text('Calling Ramesh Bhaiya...'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 1200));
-    expect(find.text('00:01'), findsOneWidget);
-
-    await tester.tap(find.text('End Call'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
-    // Navigate to Profile tab on mobile bottom nav
-    await tester.tap(find.text('Profile'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 250));
-
-    expect(find.text('Guest Student'), findsOneWidget);
-    expect(find.text('Saved Items'), findsOneWidget);
-    expect(find.text('Order History'), findsOneWidget);
-
-    final profileScrollable = find.descendant(
-      of: find.byType(ListView),
-      matching: find.byWidgetPredicate(
-        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-      ),
-    );
-    await tester.scrollUntilVisible(
-      find.text('Payment Preferences'),
-      200,
-      scrollable: profileScrollable.first,
-    );
-    expect(find.text('Payment Preferences'), findsOneWidget);
-
-    // Switch to Shop tab and verify pinned ActiveOrderBanner
-    await tester.tap(find.text('Shop'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.byType(ActiveOrderBanner), findsOneWidget);
+    await tapOn(tester, find.text('Orders').last);
+    await tapOn(tester, find.text('Reorder').last);
+    expect(find.byType(CartScreen), findsOneWidget);
+    expect(find.text('Cold Coffee'), findsOneWidget);
   });
 
-  testWidgets(
-      'Laptop (1280x800): Sticky left sidebar, right scrolling landing sections, and isolated Profile Page',
-      (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1280, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      const MediaQuery(
-        data: MediaQueryData(
-          size: Size(1280, 800),
-          disableAnimations: true,
-        ),
-        child: CampusSafalApp(),
-      ),
-    );
-    await tester.pump();
-
-    // Fixed left column items & no mobile BottomNavigationBar-style bar items duplicate
-    expect(find.text('NAVIGATION'), findsOneWidget);
-    expect(find.text('CATEGORIES'), findsOneWidget);
-    expect(find.byType(LandingHeroBanner), findsOneWidget);
-    expect(find.text('Order Now'), findsOneWidget);
-
-    // Tapping 'Order Now' brings items into view; then '+ ADD' updates sticky sidebar cart
-    await tester.tap(find.text('Order Now'));
-    await tester.pump();
-    final addBtn = find.text('+ ADD').first;
-    await tester.ensureVisible(addBtn);
-    await tester.pump();
-    await tester.tap(addBtn);
-    await tester.pump();
-    expect(find.text('1 items'), findsOneWidget);
-    expect(find.text('View Cart →'), findsOneWidget);
-
-    // Switch to Profile via left sidebar nav
-    await tester.tap(find.text('Profile').first);
-    await tester.pump();
-
-    expect(find.text('Guest Student'), findsOneWidget);
-    expect(find.text('Saved Items'), findsOneWidget);
-    expect(find.text('Payment Preferences'), findsOneWidget);
-
-    // Select Cash / QR payment preference
-    final payOption = find.text('Cash / QR on Pickup or Drop');
-    await tester.scrollUntilVisible(
-      payOption,
-      180,
-      scrollable: find
-          .descendant(
-            of: find.byType(ListView),
-            matching: find.byWidgetPredicate(
-              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-            ),
-          )
-          .last,
-    );
-    await tester.ensureVisible(payOption);
-    await tester.pump();
-    await tester.tap(payOption);
-    await tester.pump();
-    expect(find.text('Cash / QR on Pickup or Drop'), findsOneWidget);
+  testWidgets('sign up validates before continuing', (tester) async {
+    await startApp(tester);
+    await tapOn(tester, find.text('Sign up'));
+    await tapOn(tester, find.text('Create Account'));
+    expect(find.text('Enter your NSUT email'), findsOneWidget);
+    await tapOn(tester, find.text('Continue as Guest'));
+    expect(find.byType(ShellScreen), findsOneWidget);
   });
 
-  testWidgets(
-      'Mascot Auth screen adapts split-screen, switches emotions, and persists Sign Up/Login',
-      (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1024, 768);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(const CampusSafalApp());
-    await tester.pump();
-
-    await tester.tap(find.byIcon(Icons.person_outline_rounded).first);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-
-    expect(find.byType(PlayfulMascotEyes), findsOneWidget);
-    expect(find.text('Move cursor or type to say hi'), findsOneWidget);
-
-    // Switch to Sign Up tab
-    await tester.tap(find.text('Sign Up'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 250));
-
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'e.g., Aarav Sharma'),
-      'Priyanshu Tiwari',
-    );
-    await tester.enterText(
-      find.widgetWithText(
-        TextFormField,
-        'firstname.lastname.xy12@nsut.ac.in',
-      ),
-      'priyanshu.tiwari.ug23@nsut.ac.in',
-    );
-    await tester.pump();
-
-    // Valid NSUT email triggers Happy emotion
-    expect(find.text('Looking great!'), findsOneWidget);
-
-    // Focus password field -> Shy mode
-    await tester.tap(
-      find.widgetWithText(TextFormField, 'Minimum 6 characters'),
-    );
-    await tester.pump();
-    expect(find.text('Not looking at your password'), findsOneWidget);
-
-    // Enter strong password & toggle show password -> Peeking mode
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Minimum 6 characters'),
-      'Campus@123',
-    );
-    await tester.pump();
-    expect(find.text('Strong password'), findsOneWidget);
-
-    await tester.tap(find.byIcon(Icons.visibility_outlined));
-    await tester.pump();
-    expect(find.text('Peeking just a little!'), findsOneWidget);
-
-    final createAccountBtn = find.text('Create Account');
-    await tester.ensureVisible(createAccountBtn);
-    await tester.pump();
-    await tester.tap(createAccountBtn);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 260));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.text('PT'), findsAtLeastNWidgets(1));
+  testWidgets('pickup removes the drop fee and an emptied cart recovers', (
+    tester,
+  ) async {
+    await startApp(tester);
+    await openShop(tester);
+    await tapOn(tester, find.text('+ ADD').first);
+    await tapOn(tester, find.text('View Cart'));
+    await tapOn(tester, find.text('Pickup').last);
+    expect(find.text('FREE'), findsOneWidget);
+    await tapOn(tester, find.byTooltip('Remove one Cold Coffee'));
+    expect(find.text('Your cart is empty!'), findsOneWidget);
+    await tapOn(tester, find.text('Explore Menu'));
+    expect(find.byType(ShellScreen), findsOneWidget);
   });
+
+  for (final size in const <Size>[
+    Size(360, 740),
+    Size(390, 844),
+    Size(768, 1024),
+    Size(1024, 900),
+    Size(1440, 960),
+  ]) {
+    testWidgets('all pages fit at ${size.width.toInt()}px', (tester) async {
+      await startApp(tester, size: size);
+      expect(find.byType(LandingScreen), findsOneWidget);
+      await tapOn(tester, find.text('Sign up'));
+      expect(find.text('Create Crave Account'), findsOneWidget);
+      await tester.pageBack();
+      await settle(tester);
+      await openShop(tester);
+      await tapOn(tester, find.text('+ ADD').first);
+      await tapOn(tester, find.text('Orders').first);
+      await tapOn(tester, find.text('Account').first);
+      await tapOn(tester, find.text('Shop').first);
+      await tapOn(tester, find.text('View Cart'));
+      expect(find.text('Bill Details'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
