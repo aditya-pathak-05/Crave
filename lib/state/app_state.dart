@@ -75,7 +75,13 @@ class AppState extends ChangeNotifier {
 
   void signOut() {
     _student = null;
-    notifyListeners();
+    _orders.clear();
+    _orderTimer?.cancel();
+    _orderTimer = null;
+    _mode = FulfillmentMode.drop;
+    _dropSpot = DropSpot.campusSpots.first;
+    _payment = PaymentMethod.upi;
+    cart.clear();
   }
 
   void setMode(FulfillmentMode mode) {

@@ -1,3 +1,7 @@
+import 'package:crave_app/models/fulfillment_mode.dart';
+import 'package:crave_app/models/placed_order.dart';
+import 'package:crave_app/models/student.dart';
+import 'package:crave_app/state/app_state.dart';
 import 'package:crave_app/app.dart';
 import 'package:crave_app/screens/cart/cart_screen.dart';
 import 'package:crave_app/screens/landing/landing_screen.dart';
@@ -34,6 +38,32 @@ Future<void> openShop(WidgetTester tester) =>
     tapOn(tester, find.text('Order Now'));
 
 void main() {
+  test('signing out clears the previous session', () {
+    final state = AppState();
+    final item = state.catalogue.getAllProducts().firstWhere(
+      (product) => product.isAvailable,
+    );
+    state.signIn(
+      Student.fromEmail('test.student@nsut.ac.in'),
+      dropSpot: DropSpot.campusSpots.last,
+    );
+    state.cart.addItem(item);
+    state.placeOrder();
+    state.cart.addItem(item);
+    state.setMode(FulfillmentMode.pickup);
+    state.setPayment(PaymentMethod.cash);
+
+    state.signOut();
+
+    expect(state.student, isNull);
+    expect(state.orders, isEmpty);
+    expect(state.cart.itemCount, 0);
+    expect(state.mode, FulfillmentMode.drop);
+    expect(state.dropSpot, DropSpot.campusSpots.first);
+    expect(state.payment, PaymentMethod.upi);
+    state.dispose();
+  });
+
   testWidgets('shop keeps the cart when switching outlets', (tester) async {
     await startApp(tester);
     await openShop(tester);
