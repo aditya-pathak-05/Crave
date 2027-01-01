@@ -49,6 +49,30 @@ class CartScreen extends StatelessWidget {
       onSelectOutlet: (_) {},
     );
   }
+  void _confirmClearCart(BuildContext context, AppState state) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear cart?'),
+        content: const Text(
+          'Are you sure you want to remove all items from your cart?',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              state.cart.clear();
+              Navigator.of(dialogContext).pop();
+            },
+            child: const Text('Clear cart'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,13 +101,26 @@ class CartScreen extends StatelessWidget {
                         _FreeDeliveryBanner(state: state),
                       ],
                       const SizedBox(height: 24),
-                      const _SectionTitle('Your Items'),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          const _SectionTitle('Your Items'),
+                          TextButton(
+                            onPressed: () =>
+                                _confirmClearCart(context, state),
+                            child: const Text('Clear cart'),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 12),
                       for (final line in cartItems)
                         _CartLine(
                           line: line,
                           onQuantityChanged: (quantity) =>
-                              state.cart.updateQuantity(line.item.id, quantity),
+                              state.cart.updateQuantity(
+                                line.item.id,
+                                quantity,
+                              ),
                         ),
                       OutlinedButton.icon(
                         onPressed: () => Navigator.of(context).pop(),
